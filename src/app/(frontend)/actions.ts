@@ -122,6 +122,128 @@ export async function markAllNotificationsAsReadAction(): Promise<ActionResult> 
   return { ok: true }
 }
 
+export async function updateMyProfileAction(data: {
+  name: string
+  phone?: string
+}): Promise<ActionResult> {
+  const user = await appAuth.currentUser()
+
+  if (!user) {
+    return {
+      ok: false,
+      error: "You must be signed in.",
+    }
+  }
+
+  const name = data.name.trim()
+  const phone = data.phone?.trim() || null
+
+  if (name.length < 2 || name.length > 100) {
+    return {
+      ok: false,
+      error: "Please enter a valid full name.",
+    }
+  }
+
+  if (phone && phone.length > 30) {
+    return {
+      ok: false,
+      error: "Please enter a valid phone number.",
+    }
+  }
+
+  const admin = createAdminClient()
+
+  const { error } = await admin
+    .from("profiles")
+    .update({
+      full_name: name,
+      phone: phone,
+    })
+    .eq("id", user.id)
+    .select("id")
+    .single()
+
+  if (error) {
+    return {
+      ok: false,
+      error: "Could not update your profile.",
+    }
+  }
+
+  return { ok: true }
+}
+
+export async function changeMyPasswordAction(data: {
+  currentPassword: string
+  newPassword: string
+  confirmPassword: string
+}): Promise<ActionResult> {
+  const user = await appAuth.currentUser()
+
+  if (!user) {
+    return {
+      ok: false,
+      error: "You must be signed in.",
+    }
+  }
+
+  if (!data.currentPassword) {
+    return {
+      ok: false,
+      error: "Please enter your current password.",
+    }
+  }
+
+  if (data.newPassword.length < 8) {
+    return {
+      ok: false,
+      error: "The new password must contain at least 8 characters.",
+    }
+  }
+
+  if (data.newPassword !== data.confirmPassword) {
+    return {
+      ok: false,
+      error: "Passwords do not match.",
+    }
+  }
+
+  if (data.currentPassword === data.newPassword) {
+    return {
+      ok: false,
+      error: "Please choose a different password.",
+    }
+  }
+
+  const supabase = await createSupabaseServerClient()
+
+  const { data: authData, error: authError } =
+    await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: data.currentPassword,
+    })
+
+  if (authError || authData.user?.id !== user.id) {
+    return {
+      ok: false,
+      error: "Current password is incorrect or could not be verified.",
+    }
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: data.newPassword,
+  })
+
+  if (error) {
+    return {
+      ok: false,
+      error: "Could not update your password. Please try again.",
+    }
+  }
+
+  return { ok: true }
+}
 
 export async function createCleanerAction(data: { name: string; email: string; phone?: string; password: string }): Promise<ActionResult> {
   const user = await appAuth.currentUser()

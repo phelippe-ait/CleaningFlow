@@ -6,6 +6,7 @@ export type AppUser = {
   id: string
   name: string
   email: string
+  phone?: string | null
   role: "manager" | "cleaner"
 }
 
@@ -16,7 +17,7 @@ export async function currentUser(): Promise<AppUser | null> {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("id, full_name, role, is_active")
+    .select("id, full_name, phone, role, is_active")
     .eq("id", auth.user.id)
     .maybeSingle()
 
@@ -24,7 +25,13 @@ export async function currentUser(): Promise<AppUser | null> {
   if (profile.role === "cleaner" && profile.is_active !== true) {
   return null
 }
-  return { id: profile.id, name: profile.full_name, email: auth.user.email, role: profile.role as AppUser["role"] }
+  return {
+  id: profile.id,
+  name: profile.full_name,
+  email: auth.user.email,
+  phone: profile.phone,
+  role: profile.role as AppUser["role"],
+}
 }
 
 export async function login(email: string, password: string) {

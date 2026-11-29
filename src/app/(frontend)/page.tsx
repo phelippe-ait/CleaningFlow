@@ -178,11 +178,12 @@ durationMinutes: Math.max(15, Math.round((end.getTime() - start.getTime()) / 60_
   return (
     <Dashboard
       user={{
-        id: String(user.id),
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      }}
+  id: String(user.id),
+  name: user.name,
+  email: user.email,
+  phone: user.phone,
+  role: user.role,
+}}
       jobs={jobs}
       cleaners={(cleanersResult.data ?? []).map((cleaner) => ({
   id: cleaner.id,

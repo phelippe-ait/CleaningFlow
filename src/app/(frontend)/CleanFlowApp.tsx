@@ -30,6 +30,10 @@ import {
 } from "./actions"
 
 import NotificationBell from "./NotificationBell"
+
+import Settings from "./Settings"
+
+
 type Cleaner = {
   id: string
   name: string
@@ -93,6 +97,7 @@ type DashboardProps = {
     id: string
     name: string
     email: string
+    phone?: string | null
     role: "manager" | "cleaner"
   }
   jobs: Job[]
@@ -806,6 +811,7 @@ const filteredEarnings = filteredEarningsJobs.reduce(
         ["Earnings", "money"],
         ["Clients", "users"],
         ["Cleaners", "team"],
+        ["Settings", "settings"],
       ]
     : []),
 ] as [string, IconName][]
@@ -1365,6 +1371,10 @@ const filteredEarnings = filteredEarningsJobs.reduce(
       />
     )}
   </div>
+)}
+
+{tab === "Settings" && manager && (
+  <Settings user={user} />
 )}
 
   {tab === "Earnings" && manager && (
@@ -3404,7 +3414,7 @@ function CleanerWorkspace({
   restoreJob: (jobId: string) => void
 }) {
   const [view, setView] = useState<
-  "My day" | "All jobs" | "Calendar" | "Earnings" | "Archived"
+  "My day" | "All jobs" | "Calendar" | "Earnings" | "Archived" | "Settings"
 >("My day")
   const activeJobs = jobs.filter(
   (job) => job.status !== "completed" && !job.archived
@@ -3495,14 +3505,18 @@ const archivedJobs = jobs.filter(
               }).format(new Date())}
             </p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">
-              Hi {user.name.split(" ")[0]}, here’s your day
+              {view === "Settings"
+  ? "Settings"
+  : `Hi ${user.name.split(" ")[0]}, here's your day`}
             </h1>
             <p className="mt-2 text-slate-500">
-              Review your assigned shifts and keep your progress up to date.
+              {view === "Settings"
+  ? "Manage your personal information and account security."
+  : "Review your assigned shifts and keep your progress up to date."}
             </p>
           </div>
           <div className="hidden rounded-xl border border-slate-200 bg-white p-1 md:flex">
-            {(["My day", "All jobs", "Calendar", "Earnings", "Archived"] as const).map((item) => (
+            {(["My day", "All jobs", "Calendar", "Earnings", "Archived", "Settings"] as const).map((item) => (
               <button
                 key={item}
                 onClick={() => setView(item)}
@@ -3517,7 +3531,11 @@ const archivedJobs = jobs.filter(
             ))}
           </div>
         </div>
-
+{view === "Settings" && (
+  <div className="mt-8">
+    <Settings user={user} />
+  </div>
+)}
             {view === "Calendar" && (
   <div className="mt-8">
     <JobCalendar
@@ -3764,13 +3782,14 @@ const archivedJobs = jobs.filter(
   </section>
 )}
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/95 px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-slate-200 bg-white/95 px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden">
         {([
   ["My day", "grid"],
   ["All jobs", "briefcase"],
   ["Calendar", "calendar"],
   ["Earnings", "money"],
   ["Archived", "clock"],
+  ["Settings", "settings"],
 ] as [typeof view, IconName][]).map(([item, icon]) => (
           <button
             key={item}
@@ -3833,7 +3852,15 @@ function CleanerJobGrid({
           <div className="flex items-start justify-between gap-4">
             <div>
               <Status value={job.status} />
-              <h3 className="mt-3 text-lg font-semibold">{job.title}</h3>
+              <h3 className="mt-3 text-lg font-semibold">
+  <button
+    type="button"
+    onClick={() => onOpen(job)}
+    className="text-left transition hover:text-teal-700 hover:underline"
+  >
+    {job.title}
+  </button>
+</h3>
               <p className="mt-1 text-sm text-slate-500">{job.clientName}</p>
             </div>
             <div className="text-right">
@@ -3850,20 +3877,34 @@ function CleanerJobGrid({
             <Icon name="pin" className="size-4 shrink-0" />
             <span className="truncate">{job.serviceAddress}</span>
           </button>
-          <div className="mt-4 flex items-center justify-between">
-            <p className="text-sm font-semibold">
-              {job.durationMinutes} min · {money(job.estimatedEarnings)}
-            </p>
-            <button
-              disabled={pending}
-              onClick={() =>
-                job.status === "completed" ? onOpen(job) : onAction(job)
-              }
-              className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-default disabled:bg-slate-100 disabled:text-slate-500"
-            >
-              {actionLabel(job.status)}
-            </button>
-          </div>
+          <div className="mt-4">
+  <p className="text-sm font-semibold">
+    {job.durationMinutes} min · {money(job.estimatedEarnings)}
+  </p>
+
+  <div className="mt-4 flex flex-wrap gap-2">
+    {job.status !== "completed" && (
+      <button
+        type="button"
+        onClick={() => onOpen(job)}
+        className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-teal-500 hover:bg-teal-50 hover:text-teal-700"
+      >
+        View shift details
+      </button>
+    )}
+
+    <button
+      type="button"
+      disabled={pending}
+      onClick={() =>
+        job.status === "completed" ? onOpen(job) : onAction(job)
+      }
+      className="flex-1 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-default disabled:bg-slate-100 disabled:text-slate-500"
+    >
+      {actionLabel(job.status)}
+    </button>
+  </div>
+</div>
         </article>
       ))}
     </div>
