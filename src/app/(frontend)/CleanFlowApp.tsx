@@ -29,6 +29,7 @@ import {
   
 } from "./actions"
 
+import NotificationBell from "./NotificationBell"
 type Cleaner = {
   id: string
   name: string
@@ -1087,10 +1088,20 @@ const filteredEarnings = filteredEarningsJobs.reduce(
 
 </div>
           <div className="ml-auto flex items-center gap-3">
-            <button className="relative grid size-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500">
-              <Icon name="bell" className="size-5" />
-              <span className="absolute right-2 top-2 size-2 rounded-full bg-teal-500 ring-2 ring-white" />
-            </button>
+            <NotificationBell
+  onOpenJob={(jobId) => {
+    const job = jobs.find((item) => item.id === jobId)
+
+    if (job) {
+      setQuery("")
+      setTab("Schedule")
+      setSelected(job)
+    } else {
+      router.refresh()
+      setNotice("Job not available yet. Please try again.")
+    }
+  }}
+/>
             {manager && (
               <button
                 onClick={() =>
@@ -3435,6 +3446,17 @@ const archivedJobs = jobs.filter(
         <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 md:px-8">
           <Logo />
           <div className="flex items-center gap-3">
+            <NotificationBell
+  onOpenJob={(jobId) => {
+    const job = jobs.find((item) => item.id === jobId)
+
+    if (job) {
+      setSelected(job)
+    } else {
+      setNotice("Job not available. Please refresh and try again.")
+    }
+  }}
+/>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold">{user.name}</p>
               <p className="text-xs text-slate-400">Cleaner</p>

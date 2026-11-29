@@ -15,6 +15,114 @@ export async function loginAction(email: string, password: string): Promise<Acti
 
 export async function logoutAction(): Promise<ActionResult> { await appAuth.logout(); return { ok: true } }
 
+export type AppNotification = {
+  id: string
+  user_id: string
+  job_id: string | null
+  type: string
+  title: string
+  message: string
+  is_read: boolean
+  created_at: string
+}
+
+export async function getNotificationsAction(): Promise<
+  | {
+      ok: true
+      notifications: AppNotification[]
+      unreadCount: number
+    }
+  | { ok: false; error: string }
+> {
+  const user = await appAuth.currentUser()
+
+  if (!user) {
+    return { ok: false, error: "Your session has expired." }
+  }
+
+  const supabase = await createSupabaseServerClient()
+
+  const [notificationsResult, unreadResult] = await Promise.all([
+    supabase
+      .from("notifications")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(50),
+
+    supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("is_read", false),
+  ])
+
+  if (notificationsResult.error || unreadResult.error) {
+    return {
+      ok: false,
+      error:
+        notificationsResult.error?.message ||
+        unreadResult.error?.message ||
+        "Could not load notifications.",
+    }
+  }
+
+  return {
+    ok: true,
+    notifications: notificationsResult.data ?? [],
+    unreadCount: unreadResult.count ?? 0,
+  }
+}
+
+export async function markNotificationAsReadAction(
+  notificationId: string
+): Promise<ActionResult> {
+  const user = await appAuth.currentUser()
+
+  if (!user) {
+    return { ok: false, error: "Your session has expired." }
+  }
+
+  const supabase = await createSupabaseServerClient()
+
+  const { error } = await supabase
+    .from("notifications")
+    .update({ is_read: true })
+    .eq("id", notificationId)
+    .eq("user_id", user.id)
+    .select("id")
+    .single()
+
+  if (error) {
+    return { ok: false, error: error.message }
+  }
+
+  return { ok: true }
+}
+
+export async function markAllNotificationsAsReadAction(): Promise<ActionResult> {
+  const user = await appAuth.currentUser()
+
+  if (!user) {
+    return { ok: false, error: "Your session has expired." }
+  }
+
+  const supabase = await createSupabaseServerClient()
+
+  const { error } = await supabase
+    .from("notifications")
+    .update({ is_read: true })
+    .eq("user_id", user.id)
+    .eq("is_read", false)
+
+  if (error) {
+    return { ok: false, error: error.message }
+  }
+
+  return { ok: true }
+}
+
+
 export async function createCleanerAction(data: { name: string; email: string; phone?: string; password: string }): Promise<ActionResult> {
   const user = await appAuth.currentUser()
   if (!user || user.role !== "manager") return { ok: false, error: "Manager access required." }
