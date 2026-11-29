@@ -3454,7 +3454,7 @@ const archivedJobs = jobs.filter(
     <main className="min-h-screen bg-slate-50 pb-24 text-slate-950 md:pb-8">
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 md:px-8">
-          <Logo />
+          <Logo onClick={() => setView("My day")} />
           <div className="flex items-center gap-3">
             <NotificationBell
   onOpenJob={(jobId) => {
